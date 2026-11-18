@@ -1,0 +1,45 @@
+[project]
+name = "drum-embargo-utilities"
+version = "0.0.1"
+description = "Analyzes and migrates DRUM embargo resource policies to stock DSpace resource policies"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+  "click>=8.4.2",
+  "codetiming>=1.4.0",
+  "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+deu = "deu.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = [
+  "debugpy>=1.8.21",
+  "mypy>=2.3.0",
+  "ruff>=0.15.22",
+  { include-group = "test" },
+]
+
+test = [
+  "pytest>=9.1.1",
+  "pytest-cov>=7.1.0"
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+indent-width = 4
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.format]
+quote-style = "single"

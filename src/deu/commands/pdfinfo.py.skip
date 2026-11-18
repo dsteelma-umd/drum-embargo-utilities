@@ -1,0 +1,121 @@
+"""Runs poppler-utils "pdfinfo" against a file, or every file in a directory."""
+
+import csv
+import logging
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import click
+from codetiming import Timer
+
+from dba.batch import CsvWriter, JsonWriter, Writer, run_batch
+from dba.command_result import CommandResult
+from dba.iter_path import iter_path_files
+
+logger = logging.getLogger(__name__)
+
+
+@click.command(help='Runs poppler-utils "pdfinfo" against a file/directory and returns analysis')
+@click.argument('input_path', type=click.Path(path_type=Path, exists=True))
+@click.option('--output', default='json', help="output format, accepts 'json' (the default) or 'csv'")
+@Timer(name='pdfinfo', logger=logger.info)
+def pdfinfo(input_path: Path, output: str) -> None:
+    logger.info(f'Running {__name__} command')
+
+    headers = [
+        'internal_id','subject','keywords','title','author','creator',
+        'producer','creationdate','moddate','custom_metadata',
+        'metadata_stream','tagged','userproperties','suspects','form',
+        'javascript','pages','encrypted','page_size','page_rot',
+        'file_size','optimized','pdf_version', 'pdf_subtype',
+        'standard', 'abbreviation', 'subtitle', 'conformance']
+
+    reader = iter_path_files(input_path)
+    if output == 'csv':
+        writer: Writer = CsvWriter(csv.DictWriter(sys.stdout,
+                                fieldnames=headers,
+                                restval='',
+                                quoting=csv.QUOTE_MINIMAL))
+    else:
+        writer = JsonWriter()
+
+    run_batch(reader, run_pdfinfo, process_result, writer, 'pdfinfo')
+
+def run_pdfinfo(
+        filepath: Path,
+        runner: Callable[..., subprocess.CompletedProcess[str]]=subprocess.run
+    ) -> CommandResult:
+    """
+    Run the `pdfinfo` command on a PDF file/directory and return its stdout.
+
+    Args:
+        filepath: Path to the PDF file or directory to analyze.
+
+    Returns:
+        The standard output from `pdfinfo`.
+
+    Raises:
+        FileNotFoundError: If the input file does not exist.
+        RuntimeError: If `pdfinfo` is not installed or returns an error.
+    """
+    if not filepath.is_file():
+        raise FileNotFoundError(f'File does not exist: {filepath}')
+
+    try:
+        result: subprocess.CompletedProcess[str] = runner(
+            ['pdfinfo', filepath],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError('Failed to execute `pdfinfo`. Is it installed and on PATH?') from exc
+
+    command_result = CommandResult(
+        returncode = result.returncode,
+        stdout = result.stdout,
+        stderr = result.stderr
+    )
+
+    return command_result
+
+
+def process_result(internal_id: str, result: CommandResult) -> dict[str, str]:
+    """
+    Convert `pdfinfo` stdout from a CommandResult into a dictionary.
+
+    Expected input format is one key-value pair per line, with the key and value
+    separated by a colon.
+
+    Args:
+        result: The command result containing return code, stdout, and stderr.
+
+    Returns:
+        A JSON string representing the parsed stdout.
+
+    Raises:
+        ValueError: If the command failed or stdout contains malformed lines.
+    """
+    if result.returncode != 0:
+        raise ValueError(
+            f'Command failed with exit code {result.returncode}: {result.stderr.strip()}'
+        )
+
+    parsed: dict[str, str] = {'internal_id': internal_id}
+
+    for raw_line in result.stdout.splitlines():
+        line: str = raw_line.strip()
+
+        if not line:
+            continue
+
+        if ':' not in line:
+            raise ValueError(f'Malformed output line: {raw_line!r}')
+
+        key, value = line.split(':', 1)
+        normalized_key = key.strip().lower().replace(' ', '_')
+        parsed[normalized_key] = value.strip()
+
+    return parsed

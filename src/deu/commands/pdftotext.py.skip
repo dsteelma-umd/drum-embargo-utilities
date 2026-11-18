@@ -1,0 +1,123 @@
+"""Runs poppler-utils "pdftotext" against a file, or every file in a directory."""
+
+import csv
+import logging
+import re
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import click
+from codetiming import Timer
+
+from dba.batch import CsvWriter, JsonWriter, Writer, run_batch
+from dba.command_result import CommandResult
+from dba.iter_path import iter_path_files
+
+logger = logging.getLogger(__name__)
+
+@click.command(help='Runs poppler-utils "pdftotext" against a file/directory and returns analysis')
+@click.argument('input_path', type=click.Path(path_type=Path, exists=True))
+@click.option('--output', default='json', help="output format, accepts 'json' (the default) or 'csv'")
+@Timer(name='pdftotext', logger=logger.info)
+def pdftotext(input_path: Path, output: str) -> None:
+    logger.info(f'Running {__name__} command')
+
+    headers = ['internal_id','lines','words','chars','has_text']
+
+    reader = iter_path_files(input_path)
+    if output == 'csv':
+        writer: Writer = CsvWriter(csv.DictWriter(sys.stdout,
+                                fieldnames=headers,
+                                restval='',
+                                quoting=csv.QUOTE_MINIMAL))
+    else:
+        writer = JsonWriter()
+
+    run_batch(reader, run_pdftotext, process_result, writer, 'pdftotext')
+
+
+def run_pdftotext(
+        filepath: Path,
+        runner: Callable[..., subprocess.CompletedProcess[str]]=subprocess.run
+    ) -> CommandResult:
+    """
+    Run the `pdftotext` command on a PDF file and return its stdout.
+
+    Args:
+        filename: Path to the PDF file.
+
+    Returns:
+        The standard output from `pdftotext`.
+
+    Raises:
+        FileNotFoundError: If the input file does not exist.
+        RuntimeError: If `pdftotext` is not installed or returns an error.
+    """
+    if not filepath.is_file():
+        raise FileNotFoundError(f'File does not exist: {filepath}')
+
+    try:
+        result: subprocess.CompletedProcess[str] = runner(
+            ['pdftotext', str(filepath), '-'],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError('Failed to execute `pdftotext`. Is it installed and on PATH?') from exc
+
+    command_result = CommandResult(
+        returncode = result.returncode,
+        stdout = result.stdout,
+        stderr = result.stderr
+    )
+
+    return command_result
+
+def process_result(internal_id: str, result: CommandResult) -> dict[str, str | int]:
+    """
+    Convert `pdftotext` stdout from a CommandResult into a dictionary.
+
+    Expected input format is one key-value pair per line, with the key and value
+    separated by a colon.
+
+    Args:
+        result: The command result containing return code, stdout, and stderr.
+
+    Returns:
+        A JSON string representing the parsed stdout.
+
+    Raises:
+        ValueError: If the command failed or stdout contains malformed lines.
+    """
+    if result.returncode != 0:
+        raise ValueError(
+            f'Command failed processing {internal_id} with exit code {result.returncode}: {result.stderr.strip()}'
+        )
+
+    parsed: dict[str, str | int] = {'internal_id': internal_id}
+    wc = pdftotext_wc(result.stdout)
+    parsed.update(wc)
+
+    has_text = pdftotext_hastext(result.stdout)
+    parsed['has_text'] = str(has_text)
+
+    return parsed
+
+def pdftotext_wc(text: str) -> dict[str, int]:
+    if not text:
+        return {'lines': 0, 'words': 0, 'chars': 0}
+
+    return {
+        'lines': len(text.splitlines()),
+        'words': len(text.split()),
+        'chars': len(text)
+    }
+
+
+def pdftotext_hastext(stdout: str) -> bool:
+    """Returns True if the given stdout text has any non-whitespace characters,
+    False otherwise."""
+    return re.search(r'\S', stdout) is not None

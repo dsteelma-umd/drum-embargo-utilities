@@ -1,0 +1,171 @@
+"""Using the "original_pdf_bitstreams" View in the SQLite database to determine
+which PDFs are missing in a specified directory, and downloading them."""
+
+import logging
+import sqlite3
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import boto3
+import click
+from botocore.exceptions import ClientError, NoCredentialsError, ProfileNotFound
+from codetiming import Timer
+
+logger = logging.getLogger(__name__)
+
+# Click class that makes an option required if another option is not present
+class RequiredUnless(click.Option):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # Store the name of the option that makes this one optional
+        self.unless = kwargs.pop('unless', None)
+        assert self.unless, "The 'unless' parameter is required."
+        super().__init__(*args, **kwargs)
+
+    def handle_parse_result(
+        self, ctx: click.Context, opts: Mapping[str, Any], args: list[str]
+    ) -> tuple[Any, list[str]]:
+        # Check if the 'unless' option (dry_run) was provided in the CLI arguments
+        unless_present = self.unless in opts
+
+        # If 'unless' is active, this option is no longer strictly required
+        if unless_present:
+            self.required = False
+
+        return super().handle_parse_result(ctx, opts, args)
+
+    def get_help_record(self, ctx: click.Context) -> tuple[str, str] | None:
+        record = super().get_help_record(ctx)
+        if not record:
+            return None
+
+        opts, help_text = record
+        help_text = help_text or ''
+
+        # Remove Click's default duplicate "[required]" text if present
+        if ' [required]' in help_text:
+            help_text = help_text.replace(' [required]', '')
+
+        unless_flag = f'--{self.unless.replace("_", "-")}'
+        conditional_note = f'[Required unless {unless_flag}]'
+
+        # Append a newline and the spaces before the custom tag
+        new_help_text = f'{conditional_note} {help_text}'
+
+        return opts, new_help_text
+
+@click.command(help="""
+      Checks a local S3 download directory for missing PDFs based on "original_pdf_bitstreams" View in a SQLite database
+""")
+@click.argument('s3_local_directory', type=click.Path(path_type=Path, exists=True))
+@click.option('--sqlite-db', type=click.Path(path_type=Path, exists=True), help='The SQLite database to use.')
+@click.option('--aws-profile', help='The AWS profile to use to access the AWS S3 bucket')
+@click.option('--dry-run',
+              flag_value = True,
+              help='Makes no changes -- only outputs files that would be downloaded/removed')
+@click.option('--s3-bucket',
+              cls=RequiredUnless, unless='dry_run',
+              required=True,
+              help='The S3 bucket to download files from.')
+@Timer(name='s3_local_sync', logger=logger.info)
+def s3_local_sync(s3_local_directory: Path, sqlite_db: Path, aws_profile: str, s3_bucket: str, dry_run: bool) -> None:
+    logger.info(f'Running {__name__} command')
+
+    pdf_files_in_db: set[str] = set()
+    with sqlite3.connect(sqlite_db) as conn:
+        cursor = conn.cursor()
+
+        # Select all internal_ids in the "original_pdf_bitstreams" view
+        cursor.execute('SELECT internal_id from original_pdf_bitstreams')
+
+        pdf_files_in_db = {row[0] for row in cursor}
+
+    # Gather all actual file names in the directory into a set
+    files_in_local_s3: set[str] = {f.name for f in s3_local_directory.iterdir() if f.is_file()}
+
+    # Find files that are in the database but NOT in the directory
+    files_not_in_local_s3 = pdf_files_in_db - files_in_local_s3
+
+    # Find files that are in the local S3 directory but NOT in the database
+    files_not_in_db = files_in_local_s3 - pdf_files_in_db
+
+    s3_download(aws_profile, s3_bucket, s3_local_directory, files_not_in_local_s3, dry_run)
+
+    logger.info(f'Done running {__name__} command')
+
+    if len(files_in_local_s3) > 0:
+        print('Files no longer in database')
+        for file in files_not_in_db:
+            print(file)
+
+
+def s3_download(
+    aws_profile: str, s3_bucket: str, s3_local_directory: Path, files_not_in_local_s3: set[str], dry_run: bool
+) -> None:
+    if dry_run:
+        print(f'Files not in local S3 directory = {len(files_not_in_local_s3)}')
+        for file in files_not_in_local_s3:
+            print(file)
+
+        return
+
+    s3_client = None
+    if aws_profile:
+        try:
+            logger.info(f"Attempting authentication via AWS profile: '{aws_profile}'...")
+            # Try creating a session tied to your explicit local CLI profile
+            session = boto3.Session(profile_name=aws_profile)
+            s3_client = session.client('s3')
+            logger.info(f"Authenticated via AWS profile: '{aws_profile}'...")
+
+        except ProfileNotFound:
+            logger.warning(f"Profile '{aws_profile}' not found locally.")
+            logger.warning('Falling back to implicit credentials (Environment Variables / .env)...')
+
+    if s3_client is None:
+        s3_client = boto3.client('s3')
+        logger.info('Authenticated to AWS via environment variables')
+
+    # 2. Ensure target local directory exists
+    target_path = Path(s3_local_directory)
+    target_path.mkdir(parents=True, exist_ok=True)
+
+    # Track statistics for the summary
+    success_count = 0
+    fail_count = 0
+
+    # 3. Loop directly over the user-provided file list
+    for s3_key in files_not_in_local_s3:
+        # Skip empty strings or accidental folder placeholders
+        if not s3_key or s3_key.endswith('/'):
+            continue
+
+        # 4. Map the S3 key structure to a local path
+        local_file_path = target_path / s3_key
+
+        # Recreate any nested subdirectories locally
+        local_file_path.parent.mkdir(parents=True, exist_ok=True)
+
+        try:
+            print(f'Downloading: {s3_key} -> {local_file_path}')
+
+            # 5. Download the targeted file
+            s3_client.download_file(s3_bucket, s3_key, str(local_file_path))
+            success_count += 1
+
+        except ClientError as e:
+            fail_count += 1
+            error_code = e.response['Error']['Code']
+            if error_code == '404':
+                logger.error(f"Error: File '{s3_key}' not found in bucket.")
+            elif error_code == '403':
+                logger.error(f"Error: Access denied for '{s3_key}'. Check permissions.")
+                # Optional: break the loop if permissions are completely broken
+            else:
+                logger.error(f"Error downloading '{s3_key}': {e}")
+        except NoCredentialsError:
+            fail_count += 1
+            logger.error('No credentials found! Exiting!')
+            break
+
+    print(f'\nProcess complete. Successfully downloaded: {success_count}. Failed: {fail_count}.')

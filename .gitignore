@@ -1,0 +1,14 @@
+__pycache__
+*/__pycache__
+*.egg-info
+.env
+.venv
+.vscode
+.coverage
+.mypy_cache
+.pytest_cache
+.ruff_cache
+mise.local.toml
+
+# Ignore docs directory
+downloads

@@ -1,0 +1,89 @@
+# drum-embargo-utilities
+
+## Introduction
+
+Utilities for analyzing and migration DRUM embargo resource policies to
+stock DSpace embargo resource policies.
+
+## Prerequisites
+
+* Python 3.14
+* [uv](https://github.com/astral-sh/uv)
+
+## Installation
+
+1) Create the virtual environment:
+
+```zsh
+$ uv venv --prompt deu
+```
+
+2) Activate the environment:
+
+```zsh
+$ source .venv/bin/activate
+```
+
+3) Install the dependencies:
+
+```zsh
+$ uv sync --group dev
+```
+
+### Local Development Setup
+
+\<TODO>
+
+## Development
+
+### Code Style
+
+Application code style should generally conform to the guidelines in
+[PEP 8](https://www.python.org/dev/peps/pep-0008/). The "ruff" tool
+to check compliance with the guidelines can be run using:
+
+```zsh
+$ ruff check
+```
+
+### Test Coverage Report
+
+A test coverage report can be generated using "pytest-cov":
+
+```zsh
+$ pytest --cov=src/deu tests/
+```
+
+to generate an HTML report:
+
+```zsh
+$ pytest --cov-report html --cov=src/deu tests/
+```
+
+The report will be written to the "htmlcov/" directory.
+
+### Python Type Hinting
+
+The application uses Python type hinting (see
+[PEP 484](https://www.python.org/dev/peps/pep-0484/)) to document class and
+method signatures.
+
+The "mypy" tool can be used to assess issues with the type hinting:
+
+```zsh
+$ mypy src/deu --strict --show-error-codes
+```
+
+### Remote Attach Debugging
+
+A `DEBUG_PORT` environment variable can be used to enable "remote attach"
+debugging:
+
+```zsh
+$ DEBUG_PORT=5678 deu <COMMAND>
+```
+
+where `<COMMAND>` is the command to debug.
+
+The Python interpreter will wait for a remote debugger to connect before
+executing the command.
