@@ -10,7 +10,7 @@ from pathlib import Path
 import click
 from codetiming import Timer
 
-from deu.batch import CsvWriter, JsonWriter, Writer, run_batch
+from deu.batch import CsvWriter, JsonWriter, Writer
 from deu.command_result import CommandResult
 
 logger = logging.getLogger(__name__)

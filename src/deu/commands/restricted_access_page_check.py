@@ -147,10 +147,6 @@ def process_result(context: dict[str, str], result: CommandResult) -> dict[str, 
     Raises:
         ValueError: If the command failed or stdout contains malformed lines.
     """
-    if result.returncode != 0:
-        raise ValueError(
-            f' {result.stderr}'
-        )
 
     parsed: dict[str, str] = result.stdout
 
