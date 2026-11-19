@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class CommandResult:
+class CommandResult[T]:
     returncode: int
-    stdout: str
-    stderr: str
+    stdout: T
+    stderr: T

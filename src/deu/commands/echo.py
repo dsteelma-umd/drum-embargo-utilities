@@ -1,6 +1,7 @@
 """Echoes the input to the output."""
 
 import csv
+import io
 import logging
 import subprocess
 import sys
@@ -30,9 +31,9 @@ def echo(input: str, output: str) -> None:
     input_path = Path(input)
     is_path = input_path.exists()
     if is_path:
-       reader = Path(input_path).read_text(encoding="utf-8").splitlines()
+       reader = Path(input_path).open("r", encoding="utf-8")
     else:
-        reader = input.splitlines()
+        reader = io.StringIO(input, newline="\n")
 
     if output == 'csv':
         writer: Writer = CsvWriter(csv.DictWriter(sys.stdout,

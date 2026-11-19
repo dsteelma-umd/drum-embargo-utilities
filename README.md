@@ -30,11 +30,32 @@ $ source .venv/bin/activate
 $ uv sync --group dev
 ```
 
+## Running commands
+
+1) Switch to the appropriate Kubernetes namespace:
+
+```zsh
+$ kubectl config use-context <NAMESPACE>
+```
+
+where \<NAMESPACE> is the Kubernetes namespace to use. For example to use the
+"test" namespace:
+
+```zsh
+$ kubectl config use-context test
+```
+
+2) Set up port-forwarding to the "drum-db-0" Postgres pod on port 5432
+
+```zsh
+$ kubectl port-forward drum-db-0 5432
+```
+
+## Development
+
 ### Local Development Setup
 
 \<TODO>
-
-## Development
 
 ### Code Style
 
