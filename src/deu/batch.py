@@ -67,7 +67,9 @@ def run_batch_dict(
     failed_lines: list[FailedResult] = []
 
 
+    lines_processed = 0
     for line in reader:
+        lines_processed += 1
         command_result = command(context, line)
         result = result_processor(context, command_result)
         if command_result.returncode != 0:
@@ -83,6 +85,9 @@ def run_batch_dict(
             if logger.getEffectiveLevel() <= logging.DEBUG:
                 error_message = f"{error_message}\n{failure.input}"
             logger.warning(f"{error_message}")
+
+    logger.info(f'Processed {lines_processed} lines')
+    if failed_lines:
         logger.info(f'FAILURE: There were {len(failed_lines)} lines that could not be processed.')
     else:
         logger.info('SUCCESS: Run successful with no errors')

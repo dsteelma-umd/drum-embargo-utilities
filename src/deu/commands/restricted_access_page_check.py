@@ -133,21 +133,6 @@ def run_restricted_access_page_check(
 
 def process_result(context: dict[str, str], result: CommandResult) -> dict[str, str]:
     """
-    Convert `echo` stdout from a CommandResult into a dictionary.
-
-    Expected input format is one key-value pair per line, with the key and value
-    separated by a colon.
-
-    Args:
-        result: The command result containing return code, stdout, and stderr.
-
-    Returns:
-        A JSON string representing the parsed stdout.
-
-    Raises:
-        ValueError: If the command failed or stdout contains malformed lines.
+    Process the CommandResult into a Dict
     """
-
-    parsed: dict[str, str] = result.stdout
-
-    return parsed
+    return result.stdout
