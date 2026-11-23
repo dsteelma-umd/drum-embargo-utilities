@@ -260,6 +260,11 @@ def embargo_checks() -> None:
             # for rp in dated_etd_embargo_invalid_matching_policy:
             #     print(rp)
             # print("-------")
+            print(f'FAIL: dated_etd_embargo with one resource policy: {len(dated_etd_embargo_with_one_policies)}')
+            # print("-------")
+            # for rp in dated_etd_embargo_invalid_matching_policy:
+            #     print(rp)
+            # print("-------")
             print(f'FAIL: dated_etd_embargo with more than two matching policies: {len(dated_etd_embargo_more_than_two_policies)}')
             # print("-------")
             # for rp in dated_etd_embargo_more_than_two_policies:
