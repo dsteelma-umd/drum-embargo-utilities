@@ -6,6 +6,7 @@ import click
 
 from deu import VERSION, commands
 from deu.debug import enable_debugging_from_env
+from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +71,7 @@ def main(verbosity: int, log_file_name: str | None = None) -> None:
     set_logging_verbosity(verbosity)
     set_log_file(log_file_name)
     enable_debugging_from_env()
+    load_dotenv()
     logger.info(f'deu version {VERSION}')
 
 if __name__ == '__main__':

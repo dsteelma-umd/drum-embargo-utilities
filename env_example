@@ -1,0 +1,8 @@
+# Hostname of the Postgres server
+POSTGRES_HOST=localhost
+# Port of the Postgres server
+POSTGRES_PORT=5432
+# The Postgres database user
+POSTGRES_USER=drum
+# Password for POSTGRES_USER
+POSTGRES_PASSWORD=

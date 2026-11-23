@@ -30,6 +30,20 @@ $ source .venv/bin/activate
 $ uv sync --group dev
 ```
 
+4) Copy the "env_example" file to ".env":
+
+```zsh
+$ cp env_example .env
+```
+
+then edit the ".env" file:
+
+```zsh
+$ vi .env
+```
+
+and filling out the environment variables as appropriate.
+
 ## Running commands
 
 1) Switch to the appropriate Kubernetes namespace:

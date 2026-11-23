@@ -4,6 +4,7 @@ Performs various sanity checks for embargoes
 
 import csv
 import logging
+import os
 import psycopg
 from psycopg.rows import dict_row
 import re
@@ -60,8 +61,10 @@ def embargo_checks() -> None:
     logger.info(f'Running {__name__} command')
 
     DB_CONFIG:dict = {
-        "host": "localhost",
-        "user": "drum",
+        "host": os.getenv("POSTGRES_HOST"),
+        "port": os.getenv("POSTGRES_PORT"),
+        "user": os.getenv("POSTGRES_USER"),
+        "password": os.getenv("POSTGRES_PASSWORD")
     }
 
     conn = None
