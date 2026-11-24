@@ -8,6 +8,7 @@ import logging
 import re
 import subprocess
 import sys
+import urllib3
 from collections.abc import Callable
 from dateutil import parser as date_parser
 from pathlib import Path
@@ -26,13 +27,14 @@ logger = logging.getLogger(__name__)
 @click.argument('embargo_csv_path', type=click.Path(path_type=Path, exists=True))
 @click.option('--baseurl', type=str, help="base hostname for URLS, i.e., 'https://drum-test.lib.umd.edu'")
 @click.option('--output', default='json', help="output format, accepts 'json' (the default) or 'csv'")
+@click.option('--insecure', is_flag=True, default=False, help="Use for local servers to ignore SSL certificate issues")
 @Timer(name='restricted_access_page_check', logger=logger.info)
-def restricted_access_page_check(embargo_csv_path: Path, baseurl: str, output: str) -> None:
+def restricted_access_page_check(embargo_csv_path: Path, baseurl: str, output: str, insecure: bool) -> None:
     logger.info(f'Running {__name__} command')
     logger.info(f'embargo_csv_path: {embargo_csv_path}')
     logger.info(f'output: {output}')
 
-    context = { 'embargo_csv_path': embargo_csv_path, 'baseurl': baseurl, 'output': output }
+    context = { 'embargo_csv_path': embargo_csv_path, 'baseurl': baseurl, 'output': output, 'insecure': str(insecure) }
 
     headers = [
         'status','bistream_uuid', 'url', 'http_status_code',
@@ -74,7 +76,12 @@ def run_restricted_access_page_check(
 
     # Using 'x-test-network-segment' header so requests aren't rate limiting
     headers = { 'x-test-network-segment': 'vpcinternal' }
-    response = requests.get(url, timeout=10, headers=headers)
+
+    verify = True
+    if context['insecure'] == 'True':
+        verify = False
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    response = requests.get(url, timeout=10, headers=headers,verify=verify)
 
     status_code: int = response.status_code
     html: str = response.text

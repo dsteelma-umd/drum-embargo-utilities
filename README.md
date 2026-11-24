@@ -65,6 +65,44 @@ $ kubectl config use-context test
 $ kubectl port-forward drum-db-0 5432
 ```
 
+## Running "restricted_access_page_check" against a Local DRUM instance
+
+To run the "restricted_access_page_check" command against a local DRUM
+instance at `https://drum-local.lib.umd.edu:4000`, the following changes
+are needed to the DRUM Angular setup:
+
+1) Copy the "config/config.dev.yml" file to "config/config.prod.yml":
+
+    ```zsh
+    $ cp config/config.dev.yml config/config.prod.yml
+    ```
+
+2) Build the Angular front-end in production mode:
+
+    ```zsh
+    $ npm run build:prod
+    ```
+
+3) Set the `NODE_EXTRA_CA_CERTS` environment variable to point to the SSL
+   certificates created as part of the setup:
+
+    ```zsh
+    $ export NODE_EXTRA_CA_CERTS=config/certs/drum-local.pem
+    ```
+
+4) Run the Angular front-end with server-side rendering enabled:
+
+    ```zsh
+    $ npm run serve:ssr
+    ```
+
+When running the "restricted_access_page_check" command, use the `--insecure`
+flag to suppress SSL checks and warnings:
+
+```zsh
+$ deu restricted_access_page_check --insecure --baseurl=https://drum-local.lib.umd.edu:4000 ...
+```
+
 ## Development
 
 ### Local Development Setup
