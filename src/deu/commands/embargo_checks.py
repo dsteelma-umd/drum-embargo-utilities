@@ -165,37 +165,37 @@ def embargo_checks(baseurl: str) -> None:
 
             print(f'FAIL: ETD Embargo resource policies with start dates = {len(etd_embargo_start_dates_only)}')
             #print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_start_dates_only)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_DATE", cur, baseurl, etd_embargo_start_dates_only)
             #print("-------")
 
             print(f'FAIL: ETD Embargo resource policies with both dates = {len(etd_embargo_both_dates)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_both_dates)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_DATES", cur, baseurl, etd_embargo_both_dates)
             # print("-------")
 
             print(f'FAIL: ETD Embargo resource policies with WITHDRAWN_READ action = {len(etd_embargo_withdrawn_read_action)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_withdrawn_read_action)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_WITHDRAWN_READ", cur, baseurl, etd_embargo_withdrawn_read_action)
             # print("-------")
 
             print(f'FAIL: ETD Embargo resource policies with other action = {len(etd_embargo_other_action)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_other_action)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_OTHER_ACTION", cur, baseurl, etd_embargo_other_action)
             # print("-------")
 
             print(f'FAIL: ETD Embargo without dspace_object and matching bitstream: {len(etd_embargo_without_dspace_object_and_bitstream)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_without_dspace_object_and_bitstream)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT_AND_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_dspace_object_and_bitstream)
             # print("-------")
 
             print(f'FAIL: ETD Embargo without dspace_object: {len(etd_embargo_without_dspace_object)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_without_dspace_object)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT", cur, baseurl, etd_embargo_without_dspace_object)
             # print("-------")
 
             print(f'FAIL: ETD Embargo without matching bitstream: {len(etd_embargo_without_bitstream)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, etd_embargo_without_bitstream)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_bitstream)
             # print("-------")
 
             # Check that dated embargo bitstreams have an "Anonymous" READ resource policy with a matching date
@@ -205,66 +205,67 @@ def embargo_checks(baseurl: str) -> None:
             dated_etd_embargo_valid_matching_policy = []
             dated_etd_embargo_invalid_matching_policy = []
             dated_etd_embargo_more_than_two_policies = []
-            with conn.cursor(row_factory=dict_row) as cur:
-                for index, dated_etd_embargo in enumerate(etd_embargo_end_dates_only):
-                    if (index % 1000) == 0:
-                        print(f'---{index} policies processed')
 
-                    dspace_object = dated_etd_embargo['dspace_object']
-                    resource_policies = fetch_resource_policies(cur, dspace_object)
+            for index, dated_etd_embargo in enumerate(etd_embargo_end_dates_only):
+                if (index % 1000) == 0:
+                    print(f'---{index} policies processed')
 
-                    if len(resource_policies) == 0 and dated_etd_embargo['dspace_object'] is None:
-                        dated_etd_embargo_no_dspace_object.append(dated_etd_embargo)
-                    elif len(resource_policies) == 0:
-                        # Should never happen because we should at least have dated_etd_embargo
-                        raise Exception(f"No resource policy found for {dated_etd_embargo}")
-                    elif len(resource_policies) == 1:
-                        if (resource_policies[0] != dated_etd_embargo):
-                            # Should never happen because dated_etd_embargo should be returned
-                            raise Exception(f"One resource policy found that was not {dated_etd_embargo}")
-                        dated_etd_embargo_with_one_policies.append(dated_etd_embargo)
-                    elif len(resource_policies) == 2:
-                        if (resource_policies[0] != dated_etd_embargo and resource_policies[1] != dated_etd_embargo):
-                            # Should never happen because dated_etd_embargo should be one of the policiesreturned
-                            raise Exception(f"Two resource policies found but not {dated_etd_embargo}")
-                        dated_etd_embargo_with_two_policies.append(dated_etd_embargo)
-                        expected_date = dated_etd_embargo['end_date']
-                        for rp in resource_policies:
-                            if rp['policy_id'] == dated_etd_embargo['policy_id']:
-                                continue
-                            matching_policy_action = rp['action_id']
-                            matching_policy_group = rp['epersongroup_id']
-                            matching_start_date = rp['start_date']
-                            matching_end_date = rp['end_date']
-                            matching_type = rp['rptype']
-                            matching_name = rp['rpname']
+                dspace_object = dated_etd_embargo['dspace_object']
+                resource_policies = fetch_resource_policies(cur, dspace_object)
 
-                            # Valid matching action
-                            if (matching_start_date == expected_date
-                                and (matching_policy_group == anonymous_group_uuid or matching_policy_group == campus_group_uuid)
-                                and matching_policy_action == ACTION_READ
-                                and matching_end_date is None
-                                # and matching_type is None
-                                and (matching_name is None or matching_name == '')):
-                                dated_etd_embargo_valid_matching_policy.append(dated_etd_embargo)
-                            else:
-                                dated_etd_embargo_invalid_matching_policy.append(dated_etd_embargo)
-                    elif len(resource_policies) > 2:
-                        dated_etd_embargo_more_than_two_policies.append(dated_etd_embargo)
+                if len(resource_policies) == 0 and dated_etd_embargo['dspace_object'] is None:
+                    dated_etd_embargo_no_dspace_object.append(dated_etd_embargo)
+                elif len(resource_policies) == 0:
+                    # Should never happen because we should at least have dated_etd_embargo
+                    raise Exception(f"No resource policy found for {dated_etd_embargo}")
+                elif len(resource_policies) == 1:
+                    if (resource_policies[0] != dated_etd_embargo):
+                        # Should never happen because dated_etd_embargo should be returned
+                        raise Exception(f"One resource policy found that was not {dated_etd_embargo}")
+                    dated_etd_embargo_with_one_policies.append(dated_etd_embargo)
+                elif len(resource_policies) == 2:
+                    if (resource_policies[0] != dated_etd_embargo and resource_policies[1] != dated_etd_embargo):
+                        # Should never happen because dated_etd_embargo should be one of the policiesreturned
+                        raise Exception(f"Two resource policies found but not {dated_etd_embargo}")
+                    dated_etd_embargo_with_two_policies.append(dated_etd_embargo)
+                    expected_date = dated_etd_embargo['end_date']
+                    for rp in resource_policies:
+                        if rp['policy_id'] == dated_etd_embargo['policy_id']:
+                            continue
+                        matching_policy_action = rp['action_id']
+                        matching_policy_group = rp['epersongroup_id']
+                        matching_start_date = rp['start_date']
+                        matching_end_date = rp['end_date']
+                        matching_type = rp['rptype']
+                        matching_name = rp['rpname']
+
+                        # Valid matching action
+                        if (matching_start_date == expected_date
+                            and (matching_policy_group == anonymous_group_uuid or matching_policy_group == campus_group_uuid)
+                            and matching_policy_action == ACTION_READ
+                            and matching_end_date is None
+                            # and matching_type is None
+                            and (matching_name is None or matching_name == '')):
+                            dated_etd_embargo_valid_matching_policy.append(dated_etd_embargo)
+                        else:
+                            dated_etd_embargo_invalid_matching_policy.append(dated_etd_embargo)
+                elif len(resource_policies) > 2:
+                    dated_etd_embargo_more_than_two_policies.append(dated_etd_embargo)
 
             print(f'OK: dated_etd_embargo with valid matching policy: {len(dated_etd_embargo_valid_matching_policy)}')
             print(f'FAIL: dated_etd_embargo with no dspace_object: {len(dated_etd_embargo_no_dspace_object)}')
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, dated_etd_embargo_no_dspace_object)
             print(f'FAIL: dated_etd_embargo with invalid matching policy: {len(dated_etd_embargo_invalid_matching_policy)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, dated_etd_embargo_invalid_matching_policy)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_INVALID_MATCHING_POLICY", cur, baseurl, dated_etd_embargo_invalid_matching_policy)
             # print("-------")
             print(f'FAIL: dated_etd_embargo with one resource policy: {len(dated_etd_embargo_with_one_policies)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, dated_etd_embargo_with_one_policies)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_ONE_RESOURCE_POLICY", cur, baseurl, dated_etd_embargo_with_one_policies)
             # print("-------")
             print(f'FAIL: dated_etd_embargo with more than two matching policies: {len(dated_etd_embargo_more_than_two_policies)}')
             # print("-------")
-            # ResourcePolicyConvert.output_resource_policies(cur, baseurl, dated_etd_embargo_more_than_two_policies)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_MORE_THEN_TWO_RESOURCE_POLICIES",cur, baseurl, dated_etd_embargo_more_than_two_policies)
             # print("-------")
 
 
@@ -296,7 +297,9 @@ def embargo_checks(baseurl: str) -> None:
                         forever_etd_embargo_more_than_one_policy.append(forever_etd_embargo)
             print(f'OK: forever_etd_embargo with one policy: {len(forever_etd_embargo_with_one_policy)}')
             print(f'FAIL: forever_etd_embargo with no dspace_object: {len(forever_etd_embargo_no_dspace_object)}')
+            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object)
             print(f'FAIL: forever_etd_embargo with more than one matching policies: {len(forever_etd_embargo_more_than_one_policy)}')
+            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY", cur, baseurl, forever_etd_embargo_more_than_one_policy)
 
 
     except psycopg.OperationalError as e:

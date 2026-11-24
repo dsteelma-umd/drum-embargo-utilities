@@ -115,9 +115,11 @@ class ResourcePolicyConvert:
 
 
     @classmethod
-    def output_resource_policies(cls, cur: psycopg.Cursor[Any], base_url, policies: list[dict]):
+    def output_resource_policies(cls, status: str, reason: str, cur: psycopg.Cursor[Any], base_url, policies: list[dict]):
         for policy in policies:
             policy_to_print = copy.deepcopy(policy)
+            policy_to_print['status'] = status
+            policy_to_print['reason'] = reason
             cls.convert_action_id_to_description(policy_to_print)
             cls.convert_epersongroup_uuid_to_description(cur, policy_to_print)
             cls.convert_dates(policy_to_print)
@@ -157,6 +159,6 @@ class ResourcePolicyConvert:
         policy['item_uuid'] = None
         if resource_type == 0 or resource_type == "BITSTREAM" and bitstream_uuid is not None:
             policy['bitstream_uuid'] = f"{baseurl}/bitstreams/{bitstream_uuid}"
-            item_uuid = cls.get_item_uuid_from_bitstream(cur, bitstream_uuid)
+            item_uuid = cls.get_item_uuid_from_bitstream(cur, str(bitstream_uuid))
             if item_uuid is not None:
                 policy['item_uuid'] = f"{baseurl}/items/{item_uuid}"
