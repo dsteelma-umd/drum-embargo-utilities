@@ -115,17 +115,24 @@ class ResourcePolicyConvert:
 
 
     @classmethod
+    def parse_resource_policy(cls, status: str, reason: str, cur: psycopg.Cursor[Any], base_url, policy) -> dict[str, str]:
+        policy_clone = copy.deepcopy(policy)
+        policy_clone['status'] = status
+        policy_clone['reason'] = reason
+        cls.convert_action_id_to_description(policy_clone)
+        cls.convert_epersongroup_uuid_to_description(cur, policy_clone)
+        cls.convert_dates(policy_clone)
+        cls.convert_resource_type_to_description(policy_clone)
+        cls.convert_uuid_to_url(cur, base_url, policy_clone)
+        policy_clone['dspace_object'] = str(policy_clone['dspace_object'])
+        return policy_clone
+
+    @classmethod
     def output_resource_policies(cls, status: str, reason: str, cur: psycopg.Cursor[Any], base_url, policies: list[dict]):
         for policy in policies:
-            policy_to_print = copy.deepcopy(policy)
-            policy_to_print['status'] = status
-            policy_to_print['reason'] = reason
-            cls.convert_action_id_to_description(policy_to_print)
-            cls.convert_epersongroup_uuid_to_description(cur, policy_to_print)
-            cls.convert_dates(policy_to_print)
-            cls.convert_resource_type_to_description(policy_to_print)
-            cls.convert_uuid_to_url(cur, base_url, policy_to_print)
-            print(policy_to_print)
+            output = cls.parse_resource_policy(status, reason, cur, base_url, policy)
+            print(output)
+
 
     @classmethod
     def get_item_uuid_from_bitstream(cls, cur: psycopg.Cursor[Any], bitstream_uuid:str):

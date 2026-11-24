@@ -2,7 +2,7 @@ import csv
 import json
 import logging
 from collections.abc import Callable, Iterator, Mapping
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from deu.command_result import CommandResult
 
@@ -37,7 +37,7 @@ class JsonWriter(Writer):
 
 
 def run_batch_dict(
-        context: dict[str, str],
+        context: dict[str, Any],
         reader: Iterator[dict[str,str]],
         command: Callable[[dict[str,str], dict[str,str]], CommandResult],
         result_processor: Callable[[dict[str,str], CommandResult], Mapping[str, str | int]],

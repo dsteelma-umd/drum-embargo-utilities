@@ -170,7 +170,7 @@ def embargo_checks(baseurl: str) -> None:
 
             print(f'FAIL: ETD Embargo resource policies with both dates = {len(etd_embargo_both_dates)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_DATES", cur, baseurl, etd_embargo_both_dates)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_AND_END_DATES", cur, baseurl, etd_embargo_both_dates)
             # print("-------")
 
             print(f'FAIL: ETD Embargo resource policies with WITHDRAWN_READ action = {len(etd_embargo_withdrawn_read_action)}')
