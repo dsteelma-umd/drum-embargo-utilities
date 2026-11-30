@@ -270,9 +270,6 @@ def embargo_checks(baseurl: str, output: str) -> None:
             ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_MORE_THEN_TWO_RESOURCE_POLICIES",cur, baseurl, dated_etd_embargo_more_than_two_policies, output)
             # print("-------")
 
-
-
-            # TODO check that forever embargo bitstreams have no other resource policies
             # Check that forever embargo bitstreams only have a single "ETD Embargo" READ resource policy with no date
             forever_etd_embargo_no_dspace_object = []
             forever_etd_embargo_with_one_policy = []
