@@ -160,3 +160,11 @@ where `<COMMAND>` is the command to debug.
 
 The Python interpreter will wait for a remote debugger to connect before
 executing the command.
+
+### Sample Commands
+
+```zsh
+$ deu embargo_checks --baseurl=https://drum-local.lib.umd.edu:4000 --output=csv
+$ deu embargo_checks --baseurl=https://drum-local.lib.umd.edu:4000
+$ deu etd_embargo_cleanup
+```

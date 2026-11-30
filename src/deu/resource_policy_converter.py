@@ -1,6 +1,8 @@
 from typing import Any
 import copy
+import csv
 import psycopg
+import sys
 from psycopg.rows import dict_row
 
 class ResourcePolicyConvert:
@@ -128,11 +130,25 @@ class ResourcePolicyConvert:
         return policy_clone
 
     @classmethod
-    def output_resource_policies(cls, status: str, reason: str, cur: psycopg.Cursor[Any], base_url, policies: list[dict]):
-        for policy in policies:
-            output = cls.parse_resource_policy(status, reason, cur, base_url, policy)
-            print(output)
+    def output_resource_policies(cls, status: str, reason: str, cur: psycopg.Cursor[Any], base_url, policies: list[dict], output: str, skip_header=True):
+        if len(policies) == 0:
+            return
 
+        csv_writer = None
+        as_csv = (output == 'csv')
+        if as_csv:
+            sample_policy = policies[0]
+            sample_parsed_policy = cls.parse_resource_policy(status, reason, cur, base_url, sample_policy)
+            csv_writer = csv.DictWriter(sys.stdout, fieldnames=sample_parsed_policy.keys())
+            if not skip_header:
+                csv_writer.writeheader()
+
+        for policy in policies:
+            parsed_policy = cls.parse_resource_policy(status, reason, cur, base_url, policy)
+            if csv_writer is not None:
+                csv_writer.writerow(parsed_policy)
+            else:
+                print(parsed_policy)
 
     @classmethod
     def get_item_uuid_from_bitstream(cls, cur: psycopg.Cursor[Any], bitstream_uuid:str):

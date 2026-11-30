@@ -59,8 +59,9 @@ def fetch_resource_policies(cur: psycopg.Cursor[Any], dspace_object: str):
 
 @click.command(help='Performs various sanity checks for embargoes')
 @click.option('--baseurl', type=str, help="base hostname for URLS, i.e., 'https://drum-test.lib.umd.edu'")
+@click.option('--output', default='json', help="output format, accepts 'json' (the default) or 'csv'")
 @Timer(name='embargo_checks', logger=logger.info)
-def embargo_checks(baseurl: str) -> None:
+def embargo_checks(baseurl: str, output: str) -> None:
     logger.info(f'Running {__name__} command')
 
     DB_CONFIG:dict = {
@@ -165,37 +166,37 @@ def embargo_checks(baseurl: str) -> None:
 
             logger.info(f'FAIL: ETD Embargo resource policies with start dates = {len(etd_embargo_start_dates_only)}')
             #print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_DATE", cur, baseurl, etd_embargo_start_dates_only)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_DATE", cur, baseurl, etd_embargo_start_dates_only, output, skip_header=False)
             #print("-------")
 
             logger.info(f'FAIL: ETD Embargo resource policies with both dates = {len(etd_embargo_both_dates)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_AND_END_DATES", cur, baseurl, etd_embargo_both_dates)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_AND_END_DATES", cur, baseurl, etd_embargo_both_dates, output)
             # print("-------")
 
             logger.info(f'FAIL: ETD Embargo resource policies with WITHDRAWN_READ action = {len(etd_embargo_withdrawn_read_action)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_WITHDRAWN_READ", cur, baseurl, etd_embargo_withdrawn_read_action)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_WITHDRAWN_READ", cur, baseurl, etd_embargo_withdrawn_read_action, output)
             # print("-------")
 
             logger.info(f'FAIL: ETD Embargo resource policies with other action = {len(etd_embargo_other_action)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_OTHER_ACTION", cur, baseurl, etd_embargo_other_action)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_OTHER_ACTION", cur, baseurl, etd_embargo_other_action, output)
             # print("-------")
 
             logger.info(f'FAIL: ETD Embargo without dspace_object and matching bitstream: {len(etd_embargo_without_dspace_object_and_bitstream)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT_AND_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_dspace_object_and_bitstream)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT_AND_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_dspace_object_and_bitstream, output)
             # print("-------")
 
             logger.info(f'FAIL: ETD Embargo without dspace_object: {len(etd_embargo_without_dspace_object)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT", cur, baseurl, etd_embargo_without_dspace_object)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_DSPACE_OBJECT", cur, baseurl, etd_embargo_without_dspace_object, output)
             # print("-------")
 
             logger.info(f'FAIL: ETD Embargo without matching bitstream: {len(etd_embargo_without_bitstream)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_bitstream)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_bitstream, output)
             # print("-------")
 
             # Check that dated embargo bitstreams have an "Anonymous" READ resource policy with a matching date
@@ -258,15 +259,15 @@ def embargo_checks(baseurl: str) -> None:
             #ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, dated_etd_embargo_no_dspace_object)
             logger.info(f'FAIL: dated_etd_embargo with invalid matching policy: {len(dated_etd_embargo_invalid_matching_policy)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_INVALID_MATCHING_POLICY", cur, baseurl, dated_etd_embargo_invalid_matching_policy)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_INVALID_MATCHING_POLICY", cur, baseurl, dated_etd_embargo_invalid_matching_policy, output)
             # print("-------")
             logger.info(f'FAIL: dated_etd_embargo with one resource policy: {len(dated_etd_embargo_with_one_policies)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_ONE_RESOURCE_POLICY", cur, baseurl, dated_etd_embargo_with_one_policies)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_ONE_RESOURCE_POLICY", cur, baseurl, dated_etd_embargo_with_one_policies, output)
             # print("-------")
             logger.info(f'FAIL: dated_etd_embargo with more than two matching policies: {len(dated_etd_embargo_more_than_two_policies)}')
             # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_MORE_THEN_TWO_RESOURCE_POLICIES",cur, baseurl, dated_etd_embargo_more_than_two_policies)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "DATED_ETD_EMBARGO_WITH_MORE_THEN_TWO_RESOURCE_POLICIES",cur, baseurl, dated_etd_embargo_more_than_two_policies, output)
             # print("-------")
 
 
@@ -299,9 +300,9 @@ def embargo_checks(baseurl: str) -> None:
             logger.info(f'OK: forever_etd_embargo with one policy: {len(forever_etd_embargo_with_one_policy)}')
             # Covered by ETD_EMBARGO_WITHOUT_DSPACE_OBJECT_AND_MATCHING_BITSTREAM
             #logger.info(f'FAIL: forever_etd_embargo with no dspace_object: {len(forever_etd_embargo_no_dspace_object)}')
-            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object, output)
             logger.info(f'FAIL: forever_etd_embargo with more than one matching policies: {len(forever_etd_embargo_more_than_one_policy)}')
-            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY", cur, baseurl, forever_etd_embargo_more_than_one_policy)
+            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY", cur, baseurl, forever_etd_embargo_more_than_one_policy, output)
 
 
     except psycopg.OperationalError as e:
