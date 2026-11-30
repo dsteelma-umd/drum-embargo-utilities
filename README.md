@@ -65,7 +65,49 @@ $ kubectl config use-context test
 $ kubectl port-forward drum-db-0 5432
 ```
 
-## Running "restricted_access_page_check" against a Local DRUM instance
+## Commands
+
+### embargo_checks
+
+Note: Requires port-forwarding to a Postgres database
+
+Examines the "ETD Embargo" resource policies in the database for various
+anomalies including:
+
+* ETD Embargo resource policies with start dates
+* ETD Embargo resource policies with both dates set
+* ETD Embargo resource polcies without dspace_object and matching bitstream
+* ...
+
+This command makes no changes to DRUM.
+
+### etd_embargo_cleanup
+
+Cleans up ETD Embargo resource policies, including:
+
+* Delete empty resource policies
+  * `resource_type_id=-1 AND action_id=-1`
+* Delete ETD Embargo Template policies
+  * `resource_type_id=0 AND action_id=0 AND dspace_object IS NULL AND epersongroup_id=<ETD Embargo>`
+  * These policies were created by a bug in ETD loader (see LIBDRUM-1095)
+
+Deleted policies are copied to an "etd_embargo_cleanup_backup" table in
+Postgres.
+
+**Note:** This command changes the Postgres database! It is designed to be
+idempotent, so can be run multiple times.
+
+### restricted_access_page_check
+
+Takes as input a CSV file downloaded from the
+"DRUM Customizations | Embargo List" page listing all the DRUM embargoes.
+
+The command verifies that a "Restricted Access" page, with the appropriate
+embargo date is returned.
+
+This command makes no changes to DRUM.
+
+#### Running "restricted_access_page_check" against a Local DRUM instance
 
 To run the "restricted_access_page_check" command against a local DRUM
 instance at `https://drum-local.lib.umd.edu:4000`, the following changes
