@@ -23,7 +23,7 @@ from deu.command_result import CommandResult
 logger = logging.getLogger(__name__)
 
 
-@click.command(help='Verfies the a Restricted Access page is returned for each bitstream in a CSV')
+@click.command(help='Verifies that a Restricted Access page is returned for each bitstream in a CSV')
 @click.argument('embargo_csv_path', type=click.Path(path_type=Path, exists=True))
 @click.option('--baseurl', type=str, help="base hostname for URLS, i.e., 'https://drum-test.lib.umd.edu'")
 @click.option('--output', default='json', help="output format, accepts 'json' (the default) or 'csv'")
