@@ -171,10 +171,10 @@ def etd_embargo_cleanup(host: str, port: str, user: str, password: str, apply: b
                 count = run_round(conn, rnd, columns)
                 total += count
                 click.echo(f"{prefix}Round {i}/{len(rounds)} "
-                           f"[{rnd.name}]: {count} row(s) moved")
+                           f"[{rnd.name}]: {count} row(s) deleted" )
 
     if dryrun:
-        click.echo(f"{prefix}{total} row(s) would be moved. No changes made.")
+        click.echo(f"{prefix}{total} row(s) would be deleted. No changes made.")
     else:
-        click.echo(f"Done. {total} row(s) moved to {BACKUP_TABLE}.")
+        click.echo(f"Done. {total} row(s) deleted and moved to {BACKUP_TABLE}.")
 
