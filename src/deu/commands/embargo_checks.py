@@ -297,7 +297,7 @@ def embargo_checks(baseurl: str, output: str) -> None:
             logger.info(f'OK: forever_etd_embargo with one policy: {len(forever_etd_embargo_with_one_policy)}')
             # Covered by ETD_EMBARGO_WITHOUT_DSPACE_OBJECT_AND_MATCHING_BITSTREAM
             #logger.info(f'FAIL: forever_etd_embargo with no dspace_object: {len(forever_etd_embargo_no_dspace_object)}')
-            ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object, output)
+            #ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object, output)
             logger.info(f'FAIL: forever_etd_embargo with more than one matching policies: {len(forever_etd_embargo_more_than_one_policy)}')
             ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY", cur, baseurl, forever_etd_embargo_more_than_one_policy, output)
 
