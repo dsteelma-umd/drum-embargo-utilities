@@ -123,16 +123,36 @@ def run_restricted_access_page_check(
 
     returncode = 0
     stderr = ''
-    if not embargo_dates_match:
-        returncode = 1
-        retrieve_result['status'] = 'FAIL'
-        stderr = f"ERROR: item_url: {item_url}, bitstream_download_url: {bitstream_download_url} - embargo dates do not match '{expected_embargo_date}' != '{restricted_access_page_embargo_date}'"
 
-    if status_code != 401:
+    # Special handling for WITHDRAWN items, and items that are inaccessible
+    if status_code == 200:
+        # Inaccessible items ("Files" does not show)
+        # Note - This status is odd, and should probably be investigated and fixed
+        inaccessible_regex = r"<h1.*>Please log in to DRUM</h1>"
+        match = re.search(inaccessible_regex, html)
+        if match:
+            retrieve_result['status'] = 'INACCESSIBLE'
+
+        # Withdrawn item
+        # This status is probably okay, and doesn't need to be fixed
+        response = requests.get(item_url, timeout=10, headers=headers,verify=verify)
+        if response.status_code == 200:
+            response_text = response.text
+            withdrawn_regex = r"<span.*>This item has been withdrawn</span"
+            match = re.search(withdrawn_regex, response_text)
+            if match:
+                retrieve_result['status'] = 'WITHDRAWN'
+
+    elif status_code != 401:
         returncode = 1
         retrieve_result['status'] = 'FAIL'
         stderr = f"ERROR: item_url: {item_url}, bitstream_download_url: {bitstream_download_url} - HTTP status was '{status_code}', not 401'"
 
+
+    elif not embargo_dates_match:
+        returncode = 1
+        retrieve_result['status'] = 'FAIL'
+        stderr = f"ERROR: item_url: {item_url}, bitstream_download_url: {bitstream_download_url} - embargo dates do not match '{expected_embargo_date}' != '{restricted_access_page_embargo_date}'"
 
     command_result = CommandResult(
         returncode = returncode,
