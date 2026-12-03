@@ -37,7 +37,8 @@ def restricted_access_page_check(embargo_csv_path: Path, baseurl: str, output: s
     context = { 'embargo_csv_path': embargo_csv_path, 'baseurl': baseurl, 'output': output, 'insecure': str(insecure) }
 
     headers = [
-        'status','bistream_uuid', 'url', 'http_status_code',
+        'status', 'item_uuid', 'item_url',
+        'bistream_uuid', 'bitstream_download_url', 'http_status_code',
         'restricted_access_page_embargo_date', 'expected_embargo_date',
         'embargo_dates_match'
     ]
