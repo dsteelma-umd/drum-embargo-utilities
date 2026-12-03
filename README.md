@@ -5,6 +5,13 @@
 Utilities for analyzing and migration DRUM embargo resource policies to
 stock DSpace embargo resource policies.
 
+## Application Status
+
+This application is currently an exploratory/proof-of-concept for examining
+DRUM embargo issues. It should **NOT** be considered production-ready
+(especially the `etd_embargo_cleanup` command, which makes changes to the
+database).
+
 ## Prerequisites
 
 * Python 3.14
@@ -146,10 +153,6 @@ $ deu restricted_access_page_check --insecure --baseurl=https://drum-local.lib.u
 ```
 
 ## Development
-
-### Local Development Setup
-
-\<TODO>
 
 ### Code Style
 
