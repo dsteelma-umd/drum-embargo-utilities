@@ -230,6 +230,7 @@ def embargo_checks(baseurl: str, output: str) -> None:
                         raise Exception(f"Two resource policies found but not {dated_etd_embargo}")
                     dated_etd_embargo_with_two_policies.append(dated_etd_embargo)
                     expected_date = dated_etd_embargo['end_date']
+                    expected_polcy_action = dated_etd_embargo['action_id']
                     for rp in resource_policies:
                         if rp['policy_id'] == dated_etd_embargo['policy_id']:
                             continue
@@ -243,7 +244,11 @@ def embargo_checks(baseurl: str, output: str) -> None:
                         # Valid matching action
                         if (matching_start_date == expected_date
                             and (matching_policy_group == anonymous_group_uuid or matching_policy_group == campus_group_uuid)
-                            and matching_policy_action == ACTION_READ
+                            and (
+                                # Policy action can be ACTION_READ or ACTION_WITHDRAWN_READ, but must match the action of
+                                # the Dated ETD Embargo
+                                (matching_policy_action == ACTION_READ or matching_policy_action == ACTION_WITHDRAWN_READ) and
+                                matching_policy_action == expected_polcy_action)
                             and matching_end_date is None):
                             # and matching_type is None
                             #and (matching_name is None or matching_name == '')):
