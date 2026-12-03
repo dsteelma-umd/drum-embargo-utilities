@@ -199,7 +199,7 @@ def embargo_checks(baseurl: str, output: str) -> None:
             ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITHOUT_MATCHING_BITSTREAM", cur, baseurl, etd_embargo_without_bitstream, output)
             # print("-------")
 
-            # Check that dated embargo bitstreams have an "Anonymous" READ resource policy with a matching date
+            # Check that dated embargo bitstreams have an "Anonymous" or "Campus" READ resource policy with a matching date
             dated_etd_embargo_no_dspace_object = []
             dated_etd_embargo_with_one_policies = []
             dated_etd_embargo_with_two_policies = []
@@ -244,9 +244,9 @@ def embargo_checks(baseurl: str, output: str) -> None:
                         if (matching_start_date == expected_date
                             and (matching_policy_group == anonymous_group_uuid or matching_policy_group == campus_group_uuid)
                             and matching_policy_action == ACTION_READ
-                            and matching_end_date is None
+                            and matching_end_date is None):
                             # and matching_type is None
-                            and (matching_name is None or matching_name == '')):
+                            #and (matching_name is None or matching_name == '')):
                             dated_etd_embargo_valid_matching_policy.append(dated_etd_embargo)
                         else:
                             dated_etd_embargo_invalid_matching_policy.append(dated_etd_embargo)
