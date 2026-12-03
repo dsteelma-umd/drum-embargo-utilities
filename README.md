@@ -210,3 +210,7 @@ $ deu embargo_checks --baseurl=https://drum-local.lib.umd.edu:4000 --output=csv
 $ deu embargo_checks --baseurl=https://drum-local.lib.umd.edu:4000
 $ deu etd_embargo_cleanup
 ```
+
+## License
+
+See the [LICENSE](LICENSE.md) file for license rights and limitations (BSD-3-Clause-Clear).

@@ -70,9 +70,11 @@ def run_restricted_access_page_check(
         A CommandResult for the command
     """
 
+    item_uuid = input['Item ID']
     bitstream_uuid = input['Bitstream ID']
     baseurl = context['baseurl']
-    url = f'{baseurl}/bitstreams/{bitstream_uuid}/download'
+    item_url = f'{baseurl}/items/{item_uuid}'
+    bitstream_download_url = f'{baseurl}/bitstreams/{bitstream_uuid}/download'
 
     # Using 'x-test-network-segment' header so requests aren't rate limiting
     headers = { 'x-test-network-segment': 'vpcinternal' }
@@ -81,7 +83,7 @@ def run_restricted_access_page_check(
     if context['insecure'] == 'True':
         verify = False
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-    response = requests.get(url, timeout=10, headers=headers,verify=verify)
+    response = requests.get(bitstream_download_url, timeout=10, headers=headers,verify=verify)
 
     status_code: int = response.status_code
     html: str = response.text
@@ -108,8 +110,10 @@ def run_restricted_access_page_check(
 
     retrieve_result = {
         'status': 'OK',
+        'item_uuid': item_uuid,
+        'item_url': item_url,
         'bistream_uuid': bitstream_uuid,
-        'url': url,
+        'bitstream_download_url': bitstream_download_url,
         'http_status_code': str(status_code),
         'restricted_access_page_embargo_date': restricted_access_page_embargo_date,
         'expected_embargo_date': expected_embargo_date,
@@ -121,12 +125,12 @@ def run_restricted_access_page_check(
     if not embargo_dates_match:
         returncode = 1
         retrieve_result['status'] = 'FAIL'
-        stderr = f"ERROR: url: {url} - embargo dates do not match '{expected_embargo_date}' != '{restricted_access_page_embargo_date}'"
+        stderr = f"ERROR: item_url: {item_url}, bitstream_download_url: {bitstream_download_url} - embargo dates do not match '{expected_embargo_date}' != '{restricted_access_page_embargo_date}'"
 
     if status_code != 401:
         returncode = 1
         retrieve_result['status'] = 'FAIL'
-        stderr = f"ERROR: url: {url} - HTTP status was '{status_code}', not 401'"
+        stderr = f"ERROR: item_url: {item_url}, bitstream_download_url: {bitstream_download_url} - HTTP status was '{status_code}', not 401'"
 
 
     command_result = CommandResult(
