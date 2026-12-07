@@ -163,6 +163,10 @@ def embargo_checks(baseurl: str, output: str) -> None:
             logger.info(f'OK: ETD Embargo resource policies with end dates only (Dated embargos) = {len(etd_embargo_end_dates_only)}')
             logger.info(f'OK: ETD Embargo resource policies with no dates (Forever embargoes) = {len(etd_embargo_no_dates)}')
             logger.info(f'OK: ETD Embargo resource policies with READ action = {len(etd_embargo_read_action)}')
+            logger.info(f'OK: ETD Embargo resource policies with WITHDRAWN_READ action = {len(etd_embargo_withdrawn_read_action)}')
+            # print("-------")
+            #ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_WITHDRAWN_READ", cur, baseurl, etd_embargo_withdrawn_read_action, output)
+            # print("-------")
 
             logger.info(f'FAIL: ETD Embargo resource policies with start dates = {len(etd_embargo_start_dates_only)}')
             #print("-------")
@@ -174,10 +178,6 @@ def embargo_checks(baseurl: str, output: str) -> None:
             ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_START_AND_END_DATES", cur, baseurl, etd_embargo_both_dates, output)
             # print("-------")
 
-            logger.info(f'FAIL: ETD Embargo resource policies with WITHDRAWN_READ action = {len(etd_embargo_withdrawn_read_action)}')
-            # print("-------")
-            ResourcePolicyConvert.output_resource_policies("FAIL", "ETD_EMBARGO_WITH_WITHDRAWN_READ", cur, baseurl, etd_embargo_withdrawn_read_action, output)
-            # print("-------")
 
             logger.info(f'FAIL: ETD Embargo resource policies with other action = {len(etd_embargo_other_action)}')
             # print("-------")
