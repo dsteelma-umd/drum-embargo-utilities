@@ -169,7 +169,7 @@ def embargo_checks(baseurl: str, output: str) -> None:
                 action_id = resource_policy['action_id']
                 if action_id == ACTION_READ:
                     etd_embargo_read_action.append(resource_policy)
-                elif action_id == ACTION_WITHDRAWN_READ == 12:
+                elif action_id == ACTION_WITHDRAWN_READ:
                     etd_embargo_withdrawn_read_action.append(resource_policy)
                 else:
                     etd_embargo_other_action.append(resource_policy)
