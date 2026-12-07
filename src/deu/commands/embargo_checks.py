@@ -56,6 +56,31 @@ def fetch_resource_policies(cur: psycopg.Cursor[Any], dspace_object: str):
     resource_policies = cur.fetchall()
     return resource_policies
 
+def fetch_stock_dspace_embargo_resource_polices(cur: psycopg.Cursor[Any], anonymous_uuid: str):
+    # epersongroup_uuid should be "ANONYMOUS"
+    sql_query = """
+            SELECT rp.*, b.uuid as bitstream_uuid
+            FROM resourcepolicy rp
+            LEFT JOIN
+                bitstream b ON rp.dspace_object = b.uuid
+            WHERE
+                rp.action_id = 0
+                AND epersongroup_id = %(epersongroup_uuid)s
+                AND rp.start_date IS NOT NULL
+                AND dspace_object IS NOT NULL
+                AND NOT EXISTS (
+                    SELECT 1
+                        FROM resourcepolicy rp_other
+                        WHERE rp_other.dspace_object = rp.dspace_object
+                        AND rp_other.policy_id != rp.policy_id
+                );
+    """
+    sql_params = { 'epersongroup_uuid': anonymous_uuid }
+    cur.execute(sql_query, sql_params)
+
+    resource_policies = cur.fetchall()
+    return resource_policies
+
 
 @click.command(help='Performs various sanity checks for embargoes')
 @click.option('--baseurl', type=str, help="base hostname for URLS, i.e., 'https://drum-test.lib.umd.edu'")
@@ -305,6 +330,12 @@ def embargo_checks(baseurl: str, output: str) -> None:
             #ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_NO_DSPACE_OBJECT", cur, baseurl, forever_etd_embargo_no_dspace_object, output)
             logger.info(f'FAIL: FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY (forever_etd_embargo with more than one matching policies): {len(forever_etd_embargo_more_than_one_policy)}')
             ResourcePolicyConvert.output_resource_policies("FAIL", "FOREVER_ETD_EMBARGO_WITH_MORE_THAN_ONE_RESOURCE_POLICY", cur, baseurl, forever_etd_embargo_more_than_one_policy, output)
+
+            stock_dspace_embargo_resource_policies = []
+            with conn.cursor(row_factory=dict_row) as cur:
+                stock_dspace_embargo_resource_policies = fetch_stock_dspace_embargo_resource_polices(cur, anonymous_group_uuid)
+                logger.info(f'WARN: STOCK_DSPACE_EMBARGO (stock dspace embargo resource policy?): {len(stock_dspace_embargo_resource_policies)}')
+                ResourcePolicyConvert.output_resource_policies("WARN", "STOCK_DSPACE_EMBARGO", cur, baseurl, stock_dspace_embargo_resource_policies, output)
 
 
     except psycopg.OperationalError as e:
